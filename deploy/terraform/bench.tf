@@ -1,6 +1,6 @@
 resource "aws_imagebuilder_component" "bitcoin-coverage-component" {
   provider = aws.compute_region
-  name     = "CPUAffinity"
+  name     = "CPUAffinity-${terraform.workspace}"
   platform = "Linux"
   version  = "1.0.4"
 
@@ -56,8 +56,8 @@ data "aws_ami" "amazon-linux-2" {
 
 resource "aws_imagebuilder_image_recipe" "bitcoin-coverage-recipe" {
   provider     = aws.compute_region
-  name         = "bitcoin-coverage-recipe"
-  version      = "1.0.8"
+  name         = "bitcoin-coverage-recipe-${terraform.workspace}"
+  version      = "1.0.9"
   parent_image = data.aws_ami.amazon-linux-2.id
   block_device_mapping {
     device_name = "/dev/xvda"
@@ -81,7 +81,7 @@ resource "aws_imagebuilder_image_recipe" "bitcoin-coverage-recipe" {
 # distribution
 resource "aws_imagebuilder_distribution_configuration" "bitcoin-coverage-distribution" {
   provider = aws.compute_region
-  name     = "bitcoin-coverage-distribution"
+  name     = "bitcoin-coverage-distribution-${terraform.workspace}"
   distribution {
     region = data.aws_region.compute_region.name
     ami_distribution_configuration {}
@@ -90,7 +90,7 @@ resource "aws_imagebuilder_distribution_configuration" "bitcoin-coverage-distrib
 
 resource "aws_iam_role" "image_builder_role" {
   provider = aws.compute_region
-  name     = "image_builder_role"
+  name     = "image_builder_role-${terraform.workspace}"
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
@@ -125,13 +125,13 @@ resource "aws_iam_role_policy_attachment" "image_builder_role_policy_ecr" {
 
 resource "aws_iam_instance_profile" "image_builder_instance_profile" {
   provider = aws.compute_region
-  name     = "image_builder_instance_profile"
+  name     = "image_builder_instance_profile-${terraform.workspace}"
   role     = aws_iam_role.image_builder_role.name
 }
 
 resource "aws_imagebuilder_infrastructure_configuration" "bitcoin-coverage-configuration" {
   provider              = aws.compute_region
-  name                  = "bitcoin-coverage-configuration"
+  name                  = "bitcoin-coverage-configuration-${terraform.workspace}"
   instance_profile_name = aws_iam_instance_profile.image_builder_instance_profile.name
   instance_types        = ["c7g.medium"]
   security_group_ids    = [data.aws_security_group.compute_security_group.id]
@@ -147,7 +147,7 @@ resource "aws_imagebuilder_image" "bitcoin-coverage-ami" {
     create = "20m"
   }
   tags = {
-    Name = "bitcoin-coverage-ami"
+    Name = "bitcoin-coverage-ami-${terraform.workspace}"
   }
   image_tests_configuration {
     image_tests_enabled = false
@@ -160,7 +160,7 @@ resource "aws_imagebuilder_image" "bitcoin-coverage-ami" {
 
 resource "aws_batch_compute_environment" "bench" {
   provider                        = aws.compute_region
-  compute_environment_name_prefix = "bench-"
+  compute_environment_name_prefix = "bench-${terraform.workspace}-"
 
   compute_resources {
     max_vcpus          = 32
@@ -189,7 +189,7 @@ resource "aws_batch_compute_environment" "bench" {
 }
 
 resource "aws_batch_job_queue" "bench_queue" {
-  name     = "bench-queue"
+  name     = "bench-queue-${terraform.workspace}"
   provider = aws.compute_region
   state    = "ENABLED"
   priority = 1
@@ -199,7 +199,7 @@ resource "aws_batch_job_queue" "bench_queue" {
 }
 
 resource "aws_batch_job_definition" "bench_job" {
-  name     = "bench-job"
+  name     = "bench-job-${terraform.workspace}"
   type     = "container"
   provider = aws.compute_region
 

@@ -1,6 +1,6 @@
 resource "aws_batch_compute_environment" "sonar_compute" {
   provider                        = aws.compute_region
-  compute_environment_name_prefix = "sonar-"
+  compute_environment_name_prefix = "sonar-${terraform.workspace}-"
 
   compute_resources {
     max_vcpus          = 32
@@ -26,7 +26,7 @@ resource "aws_batch_compute_environment" "sonar_compute" {
 
 
 resource "aws_batch_job_queue" "sonar_queue" {
-  name     = "sonar-queue"
+  name     = "sonar-queue-${terraform.workspace}"
   provider = aws.compute_region
   state    = "ENABLED"
   priority = 1
@@ -35,7 +35,7 @@ resource "aws_batch_job_queue" "sonar_queue" {
   ]
 }
 resource "aws_batch_job_definition" "sonar_job" {
-  name     = "sonar-job"
+  name     = "sonar-job-${terraform.workspace}"
   type     = "container"
   provider = aws.compute_region
 

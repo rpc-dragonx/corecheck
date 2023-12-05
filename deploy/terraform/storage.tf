@@ -1,5 +1,5 @@
 resource "aws_s3_bucket" "bitcoin-coverage-data" {
-  bucket = "bitcoin-coverage-data"
+  bucket = "bitcoin-coverage-data-${terraform.workspace}"
 }
 
 resource "aws_s3_bucket_ownership_controls" "bitcoin-coverage-data" {

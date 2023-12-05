@@ -13,7 +13,7 @@ data "aws_subnets" "batch_subnets" {
 
 resource "aws_s3_bucket" "corecheck-ccache" {
   provider = aws.compute_region
-  bucket   = "corecheck-ccache"
+  bucket   = "corecheck-ccache-${terraform.workspace}"
 }
 
 
@@ -32,7 +32,7 @@ resource "aws_s3_bucket_lifecycle_configuration" "corecheck-ccache" {
 }
 resource "aws_s3_bucket" "corecheck-artifacts" {
   provider = aws.compute_region
-  bucket   = "corecheck-artifacts"
+  bucket   = "corecheck-artifacts-${terraform.workspace}"
 }
 
 resource "aws_s3_bucket_lifecycle_configuration" "corecheck-artifacts" {
@@ -55,7 +55,7 @@ data "aws_security_group" "compute_security_group" {
 
 resource "aws_batch_compute_environment" "jobs_compute" {
   provider                        = aws.compute_region
-  compute_environment_name_prefix = "coverage-"
+  compute_environment_name_prefix = "coverage-${terraform.workspace}-"
 
   compute_resources {
     max_vcpus          = 32
@@ -81,7 +81,7 @@ resource "aws_batch_compute_environment" "jobs_compute" {
 
 
 resource "aws_batch_job_queue" "coverage_queue" {
-  name     = "coverage-queue"
+  name     = "coverage-queue-${terraform.workspace}"
   provider = aws.compute_region
   state    = "ENABLED"
   priority = 1
@@ -90,7 +90,7 @@ resource "aws_batch_job_queue" "coverage_queue" {
   ]
 }
 resource "aws_batch_job_definition" "coverage_job" {
-  name     = "coverage-job"
+  name     = "coverage-job-${terraform.workspace}"
   type     = "container"
   provider = aws.compute_region
 
@@ -109,7 +109,7 @@ resource "aws_batch_job_definition" "coverage_job" {
   }
 
   container_properties = jsonencode({
-    image      = aws_ecrpublic_repository.corecheck-coverage-worker.repository_uri
+    image = aws_ecrpublic_repository.corecheck-coverage-worker.repository_uri
 
     resourceRequirements = [
       {
@@ -148,8 +148,16 @@ resource "aws_batch_job_definition" "coverage_job" {
         value = aws_s3_bucket.bitcoin-coverage-data.id
       },
       {
-        name = "S3_BUCKET_ARTIFACTS",
+        name  = "S3_BUCKET_ARTIFACTS",
         value = aws_s3_bucket.corecheck-artifacts.id
+      },
+      {
+        name  = "PR_NUM",
+        value = "Ref::pr_num"
+      },
+      {
+        name  = "IS_MASTER",
+        value = "Ref::is_master"
       }
     ]
 

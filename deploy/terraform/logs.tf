@@ -1,5 +1,5 @@
 resource "aws_cloudwatch_log_group" "batch_logs" {
-  name = "/aws/batch/job"
+  name = "/aws/batch/job-${terraform.workspace}"
 
   retention_in_days = 7
 
